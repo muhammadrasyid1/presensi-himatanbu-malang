@@ -1,0 +1,194 @@
+#include <SPI.h>
+#include <MFRC522.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// ===== Pin sesuai rangkaian =====
+constexpr byte RFID_SS_PIN   = 17;
+constexpr byte RFID_RST_PIN  = 4;
+constexpr byte RFID_SCK_PIN  = 18;
+constexpr byte RFID_MISO_PIN = 19;
+constexpr byte RFID_MOSI_PIN = 23;
+
+constexpr byte RELAY_PIN  = 27;
+constexpr byte BUTTON_PIN = 32;
+
+// ===== Waktu =====
+constexpr unsigned long UNLOCK_DURATION_MS = 3000;
+constexpr unsigned long BUTTON_DEBOUNCE_MS = 50;
+constexpr unsigned long DENIED_MESSAGE_MS  = 1500;
+
+// Ubah ke 0x3F jika alamat LCD Anda berbeda
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
+
+// Daftar UID yang diizinkan
+const char *authorizedUIDs[] = {
+  "D2 46 10 06",
+  "C6 E9 62 06",
+  "C3 3C D0 06",
+  "51 75 D1 06",
+  "05 8D 26 0C 81 72 00"
+};
+
+bool doorUnlocked = false;
+unsigned long unlockStartedAt = 0;
+
+bool lastButtonReading = HIGH;
+bool stableButtonState = HIGH;
+unsigned long buttonChangedAt = 0;
+
+bool showingDeniedMessage = false;
+unsigned long deniedMessageUntil = 0;
+
+// ===== Kontrol relay (aktif-LOW) =====
+void relayOn() {
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, LOW);   // tarik ke GND -> relay menyala
+}
+
+void relayOff() {
+  pinMode(RELAY_PIN, INPUT);      // lepas pin -> sama seperti kabel IN dicabut
+}
+
+void showMessage(const char *line1, const char *line2) {
+  lcd.setCursor(0, 0);
+  lcd.print("                ");
+  lcd.setCursor(0, 0);
+  lcd.print(line1);
+
+  lcd.setCursor(0, 1);
+  lcd.print("                ");
+  lcd.setCursor(0, 1);
+  lcd.print(line2);
+}
+
+void showIdleScreen() {
+  showMessage(" BUKA KALO BISA", "  MALING TOLOL");
+}
+
+bool isAuthorized(const char *uid) {
+  const size_t count = sizeof(authorizedUIDs) / sizeof(authorizedUIDs[0]);
+
+  for (size_t i = 0; i < count; i++) {
+    if (strcmp(uid, authorizedUIDs[i]) == 0) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+void unlockDoor(const char *reason) {
+  relayOn();
+  doorUnlocked = true;
+  unlockStartedAt = millis();
+  showingDeniedMessage = false;
+
+  showMessage(" KUNCI TERBUKA ", " SILAHKAN MASUK");
+  Serial.print("Kunci dibuka: ");
+  Serial.println(reason);
+}
+
+void lockDoor() {
+  relayOff();
+  doorUnlocked = false;
+  rfid.PCD_Init();   // segarkan pembaca RFID setelah gangguan listrik relay
+  showIdleScreen();
+  Serial.println("Kunci kembali terkunci");
+}
+
+void readInsideButton() {
+  const bool reading = digitalRead(BUTTON_PIN);
+
+  if (reading != lastButtonReading) {
+    lastButtonReading = reading;
+    buttonChangedAt = millis();
+  }
+
+  if (millis() - buttonChangedAt >= BUTTON_DEBOUNCE_MS &&
+      reading != stableButtonState) {
+    stableButtonState = reading;
+
+    if (stableButtonState == LOW) {
+      unlockDoor("tombol dalam");
+    }
+  }
+}
+void readRFIDCard() {
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) {
+    return;
+  }
+
+  char uidText[30] = "";
+  size_t position = 0;
+
+  for (byte i = 0; i < rfid.uid.size; i++) {
+    const int written = snprintf(
+      uidText + position,
+      sizeof(uidText) - position,
+      "%s%02X",
+      (i == 0) ? "" : " ",
+      rfid.uid.uidByte[i]
+    );
+
+    if (written > 0) {
+      position += static_cast<size_t>(written);
+    }
+  }
+
+  Serial.print("UID kartu: ");
+  Serial.println(uidText);
+
+  if (isAuthorized(uidText)) {
+    unlockDoor("kartu RFID");
+  } else {
+    Serial.println("Akses ditolak");
+
+    if (!doorUnlocked) {
+      showMessage("Akses ditolak", "Kartu tidak sah");
+      showingDeniedMessage = true;
+      deniedMessageUntil = millis() + DENIED_MESSAGE_MS;
+    }
+  }
+
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  relayOff();   // pastikan relay mati saat awal
+
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+
+  Wire.begin(21, 22);
+  Wire.setTimeOut(50);   // cegah I2C menggantung
+  lcd.init();
+  lcd.backlight();
+  showMessage("Sistem kunci", "Memulai...");
+
+  SPI.begin(RFID_SCK_PIN, RFID_MISO_PIN, RFID_MOSI_PIN, RFID_SS_PIN);
+  rfid.PCD_Init();
+
+  Serial.println("Sistem siap. Tempelkan kartu untuk melihat UID.");
+  showIdleScreen();
+}
+
+void loop() {
+  if (doorUnlocked &&
+      millis() - unlockStartedAt >= UNLOCK_DURATION_MS) {
+    lockDoor();
+  }
+
+  readInsideButton();
+  readRFIDCard();
+
+  if (showingDeniedMessage &&
+      !doorUnlocked &&
+      static_cast<long>(millis() - deniedMessageUntil) >= 0) {
+    showingDeniedMessage = false;
+    showIdleScreen();
+  }
+}
