@@ -64,13 +64,14 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f0f4fd;
-            color: #0f172a;
+            background-color: #f4f6f9;
+            color: #09090b;
+            letter-spacing: -0.01em;
         }
 
         .dark body {
-            background-color: #030b20;
-            color: #f1f5f9;
+            background-color: #000000;
+            color: #f8fafc;
         }
 
         h1,
@@ -80,20 +81,35 @@
         h5,
         .font-heading {
             font-family: 'Outfit', sans-serif;
+            letter-spacing: 0.01em;
         }
 
         .glass-card {
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(191, 219, 254, 0.7);
-            box-shadow: 0 4px 20px 0 rgba(14, 56, 163, 0.05);
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
         }
 
         .dark .glass-card {
-            background: rgba(7, 18, 48, 0.88);
-            border: 1px solid rgba(59, 130, 246, 0.22);
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            background: rgba(10, 12, 16, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+        }
+
+        /* Starlink-style sharp technical corners & monochrome formal overrides */
+        .dark .rounded-3xl { border-radius: 0.75rem !important; }
+        .dark .rounded-2xl { border-radius: 0.5rem !important; }
+        .dark .bg-blue-600 { background-color: #ffffff !important; color: #000000 !important; }
+        .dark .bg-blue-600:hover, .dark .hover\:bg-blue-700:hover { background-color: #e4e4e7 !important; color: #000000 !important; }
+        .dark .from-blue-600.via-indigo-600.to-blue-700 {
+            background-image: linear-gradient(135deg, #ffffff 0%, #e4e4e7 100%) !important;
+            color: #000000 !important;
+        }
+        .dark .from-\[\#061a4f\].via-\[\#0e38a3\].to-\[\#172554\] {
+            background-image: linear-gradient(135deg, #090b10 0%, #11151f 55%, #07090d 100%) !important;
+            border-color: rgba(255, 255, 255, 0.18) !important;
         }
 
         .qr svg {
@@ -156,8 +172,8 @@
             min-height: 300px;
             top: -12%;
             left: -10%;
-            background: radial-gradient(circle, rgba(37, 99, 235, 0.72), rgba(14, 56, 163, 0.15) 70%, transparent);
-            animation: driftOrbOne 18s ease-in-out infinite alternate;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.06), rgba(148, 163, 184, 0.02) 70%, transparent);
+            animation: driftOrbOne 24s ease-in-out infinite alternate;
         }
 
         .orb-2 {
@@ -167,8 +183,8 @@
             min-height: 280px;
             bottom: -14%;
             right: -8%;
-            background: radial-gradient(circle, rgba(245, 158, 11, 0.36), rgba(30, 64, 175, 0.18) 65%, transparent);
-            animation: driftOrbTwo 22s ease-in-out infinite alternate;
+            background: radial-gradient(circle, rgba(226, 232, 240, 0.05), rgba(100, 116, 139, 0.02) 65%, transparent);
+            animation: driftOrbTwo 28s ease-in-out infinite alternate;
         }
 
         .orb-3 {
@@ -178,25 +194,25 @@
             min-height: 240px;
             top: 38%;
             left: 35%;
-            background: radial-gradient(circle, rgba(56, 189, 248, 0.32), rgba(79, 70, 229, 0.12) 65%, transparent);
-            animation: driftOrbThree 25s ease-in-out infinite alternate;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.04), transparent 65%);
+            animation: driftOrbThree 30s ease-in-out infinite alternate;
         }
 
         .animated-grid-flow {
             position: absolute;
             inset: -50%;
             background-image:
-                linear-gradient(to right, rgba(59, 130, 246, 0.07) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(59, 130, 246, 0.07) 1px, transparent 1px);
-            background-size: 56px 56px;
+                linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+            background-size: 64px 64px;
             transform: perspective(700px) rotateX(22deg);
-            animation: gridMove 14s linear infinite;
+            animation: gridMove 18s linear infinite;
         }
 
         .dark .animated-grid-flow {
             background-image:
-                linear-gradient(to right, rgba(96, 165, 250, 0.08) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(245, 158, 11, 0.05) 1px, transparent 1px);
+                linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
         }
 
         @keyframes driftOrbOne {
