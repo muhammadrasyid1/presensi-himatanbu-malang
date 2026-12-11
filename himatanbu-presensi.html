@@ -3,7 +3,11 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
     <title>Portal Presensi Online - HIMATANBU MALANG</title>
     <meta name="description"
         content="Sistem Presensi & Absensi Kegiatan Himpunan Mahasiswa Tanah Bumbu di Malang. Terintegrasi Cloud Supabase & QR Code Scanner.">
@@ -62,11 +66,16 @@
     </script>
 
     <style>
+        html,
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #f4f6f9;
             color: #09090b;
             letter-spacing: -0.01em;
+            overflow-x: hidden;
+            min-height: 100dvh;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
         }
 
         .dark body {
@@ -99,14 +108,30 @@
         }
 
         /* Starlink-style sharp technical corners & monochrome formal overrides */
-        .dark .rounded-3xl { border-radius: 0.75rem !important; }
-        .dark .rounded-2xl { border-radius: 0.5rem !important; }
-        .dark .bg-blue-600 { background-color: #ffffff !important; color: #000000 !important; }
-        .dark .bg-blue-600:hover, .dark .hover\:bg-blue-700:hover { background-color: #e4e4e7 !important; color: #000000 !important; }
+        .dark .rounded-3xl {
+            border-radius: 0.75rem !important;
+        }
+
+        .dark .rounded-2xl {
+            border-radius: 0.5rem !important;
+        }
+
+        .dark .bg-blue-600 {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
+
+        .dark .bg-blue-600:hover,
+        .dark .hover\:bg-blue-700:hover {
+            background-color: #e4e4e7 !important;
+            color: #000000 !important;
+        }
+
         .dark .from-blue-600.via-indigo-600.to-blue-700 {
             background-image: linear-gradient(135deg, #ffffff 0%, #e4e4e7 100%) !important;
             color: #000000 !important;
         }
+
         .dark .from-\[\#061a4f\].via-\[\#0e38a3\].to-\[\#172554\] {
             background-image: linear-gradient(135deg, #090b10 0%, #11151f 55%, #07090d 100%) !important;
             border-color: rgba(255, 255, 255, 0.18) !important;
@@ -329,6 +354,11 @@
 
             <!-- RIGHT ACTIONS -->
             <div class="flex items-center gap-2" id="topNavActions">
+                <!-- Fullscreen Toggle -->
+                <button id="fullscreenToggleBtn" onclick="toggleMobileFullscreen()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-400 flex items-center justify-center text-sm transition-all" title="Layar Penuh (Fullscreen)">
+                    <i id="fullscreenIcon" class="fa-solid fa-expand"></i>
+                </button>
+
                 <!-- Dark Mode Toggle -->
                 <button id="themeToggleBtn"
                     class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-400 flex items-center justify-center text-sm transition-all"
@@ -3859,7 +3889,33 @@
             requestAnimationFrame(tick);
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
+        // FULLSCREEN TOGGLE UNTUK LAYAR HP & DESKTOP
+function toggleMobileFullscreen() {
+    const docEl = document.documentElement;
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!isFs) {
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (req) {
+            Promise.resolve(req.call(docEl)).catch(() => {
+                toast('Gunakan menu browser "Tambahkan ke Layar Utama" untuk mode fullscreen penuh di HP.', 'info');
+            });
+        } else {
+            toast('Gunakan menu browser "Tambahkan ke Layar Utama" untuk mode fullscreen penuh di HP.', 'info');
+        }
+    } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+    }
+}
+
+document.addEventListener('fullscreenchange', () => {
+    const icon = document.getElementById('fullscreenIcon');
+    if (icon) {
+        icon.className = document.fullscreenElement ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+    }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
             initTheme();
             initAnimatedBackground();
             restoreSession();
